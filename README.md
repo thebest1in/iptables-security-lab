@@ -4,21 +4,21 @@ Laboratoire de sécurité réseau académique démontrant le filtrage paquets st
 
 ## 🏗️ Architecture du Laboratoire
 
-Le laboratoire met en œuvre 3 conteneurs isolés via deux réseaux internes Podman distincts, tout le trafic inter-réseau transitant obligatoirement par un conteneur pare-feu dédié doté de la capacité `NET_ADMIN`.
+Le laboratoire met en œuvre 3 conteneurs isolés via deux réseaux internes Podman distincts, tout le trafic inter-réseau transitant obligatoirement par un conteneur pare-feu dédié.
 
 ```
                   [ Réseau Client ] (192.168.10.0/24)
                            │
                      ┌─────┴─────┐
-                     │  Client   │ (192.168.10.10) - Privilèges: NET_RAW
+                     │  Client   │ (192.168.10.10) - Capacités: NET_ADMIN, NET_RAW
                      └─────┬─────┘
                            │ (eth0: 192.168.10.2)
                      ┌─────┴─────┐
-                     │ Firewall  │ (Conteneur Passerelle / Filtrage iptables) - Privilèges: NET_ADMIN
+                     │ Firewall  │ (Conteneur Passerelle / Filtrage iptables) - Capacités: NET_ADMIN
                      └─────┬─────┘
                            │ (eth1: 192.168.20.2)
                      ┌─────┴─────┐
-                     │  Server   │ (192.168.20.10) - Privilèges: NET_RAW
+                     │  Server   │ (192.168.20.10) - Capacités: NET_ADMIN, NET_RAW
                      └─────┬─────┘
                            │
                   [ Réseau Serveur ] (192.168.20.0/24)
@@ -27,6 +27,8 @@ Le laboratoire met en œuvre 3 conteneurs isolés via deux réseaux internes Pod
 - **Client (`192.168.10.10`)** : Conteneur simulant un poste utilisateur (outils : `curl`, `nmap`, `ping`, `tcpdump`).
 - **Firewall (`192.168.10.2` / `192.168.20.2`)** : Conteneur routeur/pare-feu exécutant `iptables`, `ip6tables`, `conntrack` et le routage IPv4 (`ip_forward`).
 - **Server (`192.168.20.10`)** : Conteneur hébergeant deux services HTTP de test sur les ports **8080** (autorisé) et **9090** (bloqué).
+
+*Note sur les capacités :* Les conteneurs client et serveur possèdent `NET_ADMIN` afin de configurer leur passerelle par défaut respective (`ip route add default via ...`) au sein des réseaux internes isolés Podman, tandis que le conteneur pare-feu central applique les règles Netfilter.
 
 ---
 
@@ -50,7 +52,7 @@ Le projet dispose d'un `Makefile` automatisant l'ensemble du cycle de vie du TP 
 - **Default Deny** : Rejet par défaut de tout trafic non explicitement autorisé sur `INPUT` et `FORWARD` (NIST SP 800-41).
 - **Stateful Inspection** : Suivi des états de connexion (`ESTABLISHED`, `RELATED`) via Netfilter `conntrack`.
 - **IPv6 Hardening** : Désactivation explicite du trafic IPv6 via `ip6tables DROP` pour empêcher tout contournement.
-- **Moindre Privilège** : Utilisation de Podman rootless, conteneurs non privilégiés hormis `NET_ADMIN` pour le pare-feu et `NET_RAW` pour les diagnostics réseau (NIST SP 800-190).
+- **Moindre Privilège & Isolation** : Utilisation de Podman rootless et conteneurs non privilégiés hormis les capacités réseau nécessaires au routage et aux tests (NIST SP 800-190).
 - **Segmentation Réseau** : Séparation stricte en deux réseaux internes (CIS Control 12).
 - **Journalisation & Compteurs** : Règle de journalisation limitée (`--limit 5/min`) et vérification par compteurs `iptables` (CIS Control 13). 
   *Remarque technique :* Les messages `LOG` d'iptables étant émis par le noyau Linux hôte/conteneur dans le tampon du noyau (`dmesg` / `/dev/kmsg`), ils n'apparaissent pas directement dans les flux stdout/stderr des conteneurs Podman ; la traçabilité est validée via l'incrémentation des compteurs `iptables -L -v -n`.

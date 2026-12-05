@@ -1,21 +1,21 @@
 === LAB TESTS AFTER FIREWALL HARDENING (SECURE) ===
-Date: Sat Dec  5 09:48:36 AM +00 2026
+Date: Sat Dec  5 09:52:17 AM +00 2026
 
 [TEST 1] ICMP Ping (Client -> Server):
 PING 192.168.20.10 (192.168.20.10) 56(84) bytes of data.
-64 bytes from 192.168.20.10: icmp_seq=1 ttl=63 time=0.052 ms
-64 bytes from 192.168.20.10: icmp_seq=2 ttl=63 time=0.055 ms
-64 bytes from 192.168.20.10: icmp_seq=3 ttl=63 time=0.054 ms
+64 bytes from 192.168.20.10: icmp_seq=1 ttl=63 time=0.053 ms
+64 bytes from 192.168.20.10: icmp_seq=2 ttl=63 time=0.060 ms
+64 bytes from 192.168.20.10: icmp_seq=3 ttl=63 time=0.067 ms
 
 --- 192.168.20.10 ping statistics ---
-3 packets transmitted, 3 received, 0% packet loss, time 2060ms
-rtt min/avg/max/mdev = 0.052/0.053/0.055/0.001 ms
+3 packets transmitted, 3 received, 0% packet loss, time 2071ms
+rtt min/avg/max/mdev = 0.053/0.060/0.067/0.005 ms
 STATUS: PASS (Allowed)
 
 [TEST 2] HTTP access to Port 8080 (Assert HTTP 200):
 HTTP/1.0 200 OK
 Server: SimpleHTTP/0.6 Python/3.12.16
-Date: Sat, 05 Dec 2026 09:48:38 GMT
+Date: Sat, 05 Dec 2026 09:52:20 GMT
 Content-type: text/html; charset=utf-8
 Content-Length: 230
 
@@ -25,9 +25,9 @@ STATUS: PASS (Allowed - HTTP 200 OK)
 STATUS: PASS (Correctly blocked / timeout, curl exit code: 28)
 
 [TEST 4] Nmap Port Scan (Ports 8080, 9090):
-Starting Nmap 7.95 ( https://nmap.org ) at 2026-12-05 09:48 UTC
+Starting Nmap 7.95 ( https://nmap.org ) at 2026-12-05 09:52 UTC
 Nmap scan report for 192.168.20.10
-Host is up (0.000070s latency).
+Host is up (0.000060s latency).
 
 PORT     STATE    SERVICE
 8080/tcp open     http-proxy
@@ -37,6 +37,6 @@ Nmap done: 1 IP address (1 host up) scanned in 1.29 seconds
 STATUS: PASS (8080 open, 9090 filtered)
 
 [TEST 5] Reverse Connection (Server -> Client TCP 5000 - Should be BLOCKED):
-571f399c620a3a92c0f0bbd3b0b436edb2e0e144f6cee03e1bb9f56e9077d0d8
+55d32bce2d5d9d922df29b1b76db05c40c5e0e743b120de1083dfdde22731108
 STATUS: PASS (Correctly blocked by firewall)
 

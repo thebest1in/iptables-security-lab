@@ -1,21 +1,21 @@
 === LAB TESTS BEFORE FIREWALL HARDENING (BASELINE) ===
-Date: Sat Dec  5 09:48:31 AM +00 2026
+Date: Sat Dec  5 09:52:13 AM +00 2026
 
 [TEST 1] ICMP Ping (Client -> Server):
 PING 192.168.20.10 (192.168.20.10) 56(84) bytes of data.
-64 bytes from 192.168.20.10: icmp_seq=1 ttl=63 time=0.059 ms
-64 bytes from 192.168.20.10: icmp_seq=2 ttl=63 time=0.059 ms
-64 bytes from 192.168.20.10: icmp_seq=3 ttl=63 time=0.046 ms
+64 bytes from 192.168.20.10: icmp_seq=1 ttl=63 time=0.052 ms
+64 bytes from 192.168.20.10: icmp_seq=2 ttl=63 time=0.050 ms
+64 bytes from 192.168.20.10: icmp_seq=3 ttl=63 time=0.064 ms
 
 --- 192.168.20.10 ping statistics ---
-3 packets transmitted, 3 received, 0% packet loss, time 2037ms
-rtt min/avg/max/mdev = 0.046/0.054/0.059/0.006 ms
+3 packets transmitted, 3 received, 0% packet loss, time 2058ms
+rtt min/avg/max/mdev = 0.050/0.055/0.064/0.006 ms
 STATUS: PASS
 
 [TEST 2] HTTP access to Port 8080 (Assert HTTP 200):
 HTTP/1.0 200 OK
 Server: SimpleHTTP/0.6 Python/3.12.16
-Date: Sat, 05 Dec 2026 09:48:34 GMT
+Date: Sat, 05 Dec 2026 09:52:15 GMT
 Content-type: text/html; charset=utf-8
 Content-Length: 230
 
@@ -24,25 +24,25 @@ STATUS: PASS (HTTP 200 OK verified)
 [TEST 3] HTTP access to Port 9090 (Assert HTTP 200 under baseline):
 HTTP/1.0 200 OK
 Server: SimpleHTTP/0.6 Python/3.12.16
-Date: Sat, 05 Dec 2026 09:48:34 GMT
+Date: Sat, 05 Dec 2026 09:52:15 GMT
 Content-type: text/html; charset=utf-8
 Content-Length: 230
 
 STATUS: PASS (HTTP 200 OK verified)
 
 [TEST 4] Nmap Port Scan (Ports 8080, 9090):
-Starting Nmap 7.95 ( https://nmap.org ) at 2026-12-05 09:48 UTC
+Starting Nmap 7.95 ( https://nmap.org ) at 2026-12-05 09:52 UTC
 Nmap scan report for 192.168.20.10
-Host is up (0.000059s latency).
+Host is up (0.000051s latency).
 
 PORT     STATE SERVICE
 8080/tcp open  http-proxy
 9090/tcp open  zeus-admin
 
-Nmap done: 1 IP address (1 host up) scanned in 0.08 seconds
+Nmap done: 1 IP address (1 host up) scanned in 0.09 seconds
 STATUS: PASS (Both ports open)
 
 [TEST 5] Reverse Connection (Server -> Client TCP 5000):
-9a2d77a3b89b1f979094fbf4ba054171a87eae38a039d29a20f1bff75f32d4b6
+a26fa1d6db88ecb10a03e2de8fa36b67cfa7c022790ada8a0491f8ac1010beed
 STATUS: PASS (Reverse connection established)
 
