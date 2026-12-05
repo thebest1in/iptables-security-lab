@@ -1,0 +1,21 @@
+Chain INPUT (policy DROP 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 ACCEPT     all  --  lo     *       0.0.0.0/0            0.0.0.0/0           
+    0     0 ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+    0     0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate INVALID
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+
+Chain FORWARD (policy DROP 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 ACCEPT     all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+    0     0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate INVALID
+    0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
+    0     0 ACCEPT     tcp  --  eth0@if138 eth1@if140  0.0.0.0/0            0.0.0.0/0            tcp dpt:8080 ctstate NEW,RELATED,ESTABLISHED
+    0     0 LOG        tcp  --  eth0@if138 eth1@if140  0.0.0.0/0            0.0.0.0/0            tcp dpt:9090 LOG flags 0 level 4 prefix "IPTABLES-BLOCKED-9090: "
+    0     0 DROP       tcp  --  eth0@if138 eth1@if140  0.0.0.0/0            0.0.0.0/0            tcp dpt:9090
+    0     0 LOG        all  --  eth1@if140 eth0@if138  0.0.0.0/0            0.0.0.0/0            ctstate NEW LOG flags 0 level 4 prefix "IPTABLES-REV-BLOCKED: "
+    0     0 DROP       all  --  eth1@if140 eth0@if138  0.0.0.0/0            0.0.0.0/0            ctstate NEW
+
+Chain OUTPUT (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 ACCEPT     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           

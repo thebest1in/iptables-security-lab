@@ -1,0 +1,14 @@
+=== LAB TESTS BEFORE FIREWALL HARDENING ===
+Date: Sat Dec  5 09:23:41 AM +00 2026
+
+1. Testing Ping from Client to Server:
+PING 192.168.20.10 (192.168.20.10) 56(84) bytes of data.
+64 bytes from 192.168.20.10: icmp_seq=1 ttl=63 time=0.099 ms
+64 bytes from 192.168.20.10: icmp_seq=2 ttl=63 time=0.053 ms
+64 bytes from 192.168.20.10: icmp_seq=3 ttl=63 time=0.064 ms
+
+--- 192.168.20.10 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2050ms
+rtt min/avg/max/mdev = 0.053/0.072/0.099/0.019 ms
+
+2. Testing HTTP access to Port 8080 (Should succeed):

@@ -1,0 +1,51 @@
+#!/bin/bash
+# Hardened Firewall Rules according to NIST SP 800-41 Rev.1, NIST SP 800-190, CIS v8.1
+
+# Detect interfaces inside firewall container
+# Assuming eth0 = client network, eth1 = server network (or vice versa, we inspect)
+ETH_CLIENT=$(ip -o link show | awk -F': ' '$2 != "lo" {print $2}' | head -n 1)
+ETH_SERVER=$(ip -o link show | awk -F': ' '$2 != "lo" {print $2}' | tail -n 1)
+
+echo "[Firewall] Applying secure rules on Client Interface: $ETH_CLIENT, Server Interface: $ETH_SERVER"
+
+# Flush existing rules and reset counters
+iptables -F
+iptables -X
+iptables -t nat -F
+iptables -t nat -X
+
+# Default Policies (NIST 800-41 Default Deny)
+iptables -P INPUT DROP
+iptables -P FORWARD DROP
+iptables -P OUTPUT ACCEPT
+
+# 1. Allow loopback traffic
+iptables -A INPUT -i lo -j ACCEPT
+iptables -A OUTPUT -o lo -j ACCEPT
+
+# 2. Stateful inspection: Allow established and related packets
+iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
+# 3. Drop invalid packets
+iptables -A INPUT -m conntrack --ctstate INVALID -j DROP
+iptables -A FORWARD -m conntrack --ctstate INVALID -j DROP
+
+# 4. Allow ICMP echo-request (ping diagnostics)
+iptables -A FORWARD -p icmp --icmp-type echo-request -j ACCEPT
+iptables -A INPUT -p icmp --icmp-type echo-request -j ACCEPT
+
+# 5. Allow client access to Server HTTP port 8080
+iptables -A FORWARD -i "$ETH_CLIENT" -o "$ETH_SERVER" -p tcp --dport 8080 -m conntrack --ctstate NEW,ESTABLISHED,RELATED -j ACCEPT
+
+# 6. Block client access to Server HTTP port 9090 (Explicit DROP/REJECT with log)
+iptables -A FORWARD -i "$ETH_CLIENT" -o "$ETH_SERVER" -p tcp --dport 9090 -j LOG --log-prefix "IPTABLES-BLOCKED-9090: " --log-level 4
+iptables -A FORWARD -i "$ETH_CLIENT" -o "$ETH_SERVER" -p tcp --dport 9090 -j DROP
+
+# 7. Block new connections initiated from Server towards Client (CIS Control 12 / NIST 800-41)
+iptables -A FORWARD -i "$ETH_SERVER" -o "$ETH_CLIENT" -m conntrack --ctstate NEW -j LOG --log-prefix "IPTABLES-REV-BLOCKED: " --log-level 4
+iptables -A FORWARD -i "$ETH_SERVER" -o "$ETH_CLIENT" -m conntrack --ctstate NEW -j DROP
+
+# 8. Allow SSH/Management or local admin if needed (optional, kept locked down)
+echo "[Firewall] Secure rules applied successfully."
+iptables -L -v -n

@@ -1,0 +1,25 @@
+=== LAB TESTS AFTER FIREWALL HARDENING (SECURE) ===
+Date: Sat Dec  5 09:21:23 AM +00 2026
+
+1. Testing Ping from Client to Server (Should succeed):
+PING 192.168.20.10 (192.168.20.10) 56(84) bytes of data.
+64 bytes from 192.168.20.10: icmp_seq=1 ttl=63 time=0.054 ms
+64 bytes from 192.168.20.10: icmp_seq=2 ttl=63 time=0.066 ms
+64 bytes from 192.168.20.10: icmp_seq=3 ttl=63 time=0.056 ms
+
+--- 192.168.20.10 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2080ms
+rtt min/avg/max/mdev = 0.054/0.058/0.066/0.005 ms
+
+2. Testing HTTP access to Port 8080 (Should succeed):
+HTTP 8080 failed
+
+3. Testing HTTP access to Port 9090 (Should be BLOCKED):
+HTTP 9090 correctly blocked/timeout
+
+4. Testing Nmap port scan from Client to Server:
+Nmap completed
+
+5. Testing Reverse Connection (Server initiating connection to Client - Should be BLOCKED):
+Reverse connection correctly blocked
+
