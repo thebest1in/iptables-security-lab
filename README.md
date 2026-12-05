@@ -2,7 +2,7 @@
 
 # 🛡️ IPTABLES SECURITY LAB
 
-**Segmentation Réseau Avancée · Filtrage Stateful Netfilter · Durcissement Linux**
+**Advanced Network Segmentation · Stateful Netfilter Filtering · Linux Hardening**
 
 ![Podman Rootless](https://img.shields.io/badge/Podman-Rootless-892CA0?style=for-the-badge&logo=podman&logoColor=white)
 ![Linux Netfilter](https://img.shields.io/badge/Linux-Netfilter-FCC624?style=for-the-badge&logo=linux&logoColor=black)
@@ -10,53 +10,53 @@
 ![Bash Automation](https://img.shields.io/badge/Automation-Bash_%2F_Makefile-4EAA25?style=for-the-badge&logo=gnubash&logoColor=white)
 ![NIST & CIS](https://img.shields.io/badge/Compliance-NIST_SP_800--41_%7C_CIS_v8.1-2563EB?style=for-the-badge)
 
-*Travaux Pratiques — Sécurité des Réseaux et Mobilité*  
-**Cycle Ingénieur · Spécialité Cyber Security & Cloud Computing**
+*Practical Work — Network Security and Mobility*  
+**Engineering Cycle · Cyber Security & Cloud Computing Specialty**
 
-[Architecture & Topologie](#-architecture-et-topologie) • [Matrice de Flux](#-matrice-de-filtrage-et-politique-de-sécurité) • [Démarrage Rapide](#-démarrage-rapide-et-automatisation) • [Validation & Preuves](#-validation-et-scénarios-de-test) • [Conformité & Référentiels](#-référentiels-de-sécurité--conformité)
+[Architecture & Topology](#-architecture-and-topology) • [Filtering Matrix](#-filtering-matrix-and-security-policy) • [Quick Start](#-quick-start-and-automation) • [Validation & Proofs](#-validation-and-test-scenarios) • [Standards & Compliance](#-security-standards--compliance)
 
 </div>
 
 ---
 
-## 🧭 1. Présentation du Projet
+## 🧭 1. Project Overview
 
-Ce dépôt propose un **laboratoire de sécurité réseau local, conteneurisé et entièrement reproductible**. Il met en œuvre un pare-feu Linux rigoureux basé sur `iptables-nft` et le suivi d'état (`conntrack`), interfaçant deux zones réseau isolées via **Podman rootless**.
+This repository provides a **local, containerized, and fully reproducible network security laboratory**. It implements a rigorous Linux firewall based on `iptables-nft` and connection tracking (`conntrack`), interconnecting two isolated network zones via **Podman rootless**.
 
-### Problématique opérationnelle
-Dans une architecture multicouche, comment cloisonner des zones sensibles, appliquer le principe du **refus par défaut** (*default-deny*), autoriser strictement les flux métier indispensables (ex. HTTP sur port spécifique) et empêcher tout rebond ou connexion non sollicitée ?
+### Operational Problem
+In a multi-tier architecture, how can we isolate sensitive zones, enforce the **default-deny** principle, strictly allow essential business traffic (e.g., HTTP on specific ports), and prevent any unauthorized bouncing or unsolicited incoming connections?
 
-### Objectifs Pédagogiques & Techniques
-1. **Maîtrise de Netfilter :** Manipulation des tables et chaînes (`INPUT`, `OUTPUT`, `FORWARD`) ainsi que des états de connexion (`ESTABLISHED`, `RELATED`, `INVALID`).
-2. **Segmentation Réseau :** Création de sous-réseaux isolés sans publication de ports sur l'hôte, garantissant qu'aucun trafic ne transite sans l'aval du pare-feu central.
-3. **Audit & Durcissement :** Comparaison méthodique entre une politique permissive (baseline) et une politique de sécurité durcie (hardened).
-4. **Traçabilité & Preuves :** Génération automatique de rapports d'exécution horodatés et conformes aux exigences académiques.
+### Educational & Technical Objectives
+1. **Netfilter Mastery:** Manipulation of tables and chains (`INPUT`, `OUTPUT`, `FORWARD`) alongside connection states (`ESTABLISHED`, `RELATED`, `INVALID`).
+2. **Network Segmentation:** Creation of isolated subnets without publishing ports on the host, ensuring no traffic bypasses the central firewall.
+3. **Audit & Hardening:** Methodical comparison between a permissive configuration (baseline) and a hardened security policy.
+4. **Traceability & Evidence:** Automatic generation of timestamped execution reports compliant with academic requirements.
 
 ---
 
-## 📐 2. Architecture et Topologie
+## 📐 2. Architecture and Topology
 
-Le laboratoire déploie trois conteneurs interconnectés via des réseaux internes Podman dédiés, isolant complètement le trafic de test de l'hôte physique.
+The laboratory deploys three interconnected containers via dedicated internal Podman networks, completely isolating test traffic from the host physical interface.
 
 ```mermaid
 graph TB
-    subgraph Host ["Hôte Linux — Environnement Podman Rootless"]
+    subgraph Host ["Linux Host — Podman Rootless Environment"]
         direction TB
         
-        subgraph NetClient ["Zone Client (10.77.10.0/24)"]
-            Client["<b>fwlab-client</b><br/>IP: 10.77.10.10<br/>Outils: curl, nmap, ping"]
+        subgraph NetClient ["Client Zone (10.77.10.0/24)"]
+            Client["<b>fwlab-client</b><br/>IP: 10.77.10.10<br/>Tools: curl, nmap, ping"]
         end
 
-        subgraph Firewall ["Routeur / Pare-feu Central"]
-            FW["<b>fwlab-firewall</b><br/>Eth0: 10.77.10.254<br/>Eth1: 10.77.20.254<br/>Moteur: iptables-nft + conntrack"]
+        subgraph Firewall ["Central Router / Firewall"]
+            FW["<b>fwlab-firewall</b><br/>Eth0: 10.77.10.254<br/>Eth1: 10.77.20.254<br/>Engine: iptables-nft + conntrack"]
         end
 
-        subgraph NetServer ["Zone Serveur (10.77.20.0/24)"]
+        subgraph NetServer ["Server Zone (10.77.20.0/24)"]
             Server["<b>fwlab-server</b><br/>IP: 10.77.20.10<br/>Services: HTTP :8080 & :9090"]
         end
 
-        Client <-->|"Routage Statique<br/>Interface Interne 1"| FW
-        FW -->|"Filtrage Stateful<br/>Interface Interne 2"| Server
+        Client <-->|"Static Routing<br/>Internal Interface 1"| FW
+        FW -->|"Stateful Filtering<br/>Internal Interface 2"| Server
     end
 
     style Host fill:#f8fafc,stroke:#cbd5e1,stroke-width:2px
@@ -68,42 +68,42 @@ graph TB
     style Server fill:#ffffff,stroke:#15803d,stroke-width:1px
 ```
 
-### Spécifications des Composants
+### Component Specifications
 
-| Composant | Rôle Principal | Adresse IPv4 | Interfaces Réseau |
+| Component | Primary Role | IPv4 Address | Network Interfaces |
 | :--- | :--- | :--- | :--- |
-| **`fwlab-client`** | Génération des flux de test et sondes d'audit | `10.77.10.10/24` | Connecté uniquement au réseau client |
-| **`fwlab-firewall`** | Routage inter-vlan, filtrage stateful et comptage | `10.77.10.254` / `10.77.20.254` | Connecté aux deux réseaux (Bridge central) |
-| **`fwlab-server`** | Hébergement des services applicatifs et web | `10.77.20.10/24` | Connecté uniquement au réseau serveur |
+| **`fwlab-client`** | Test traffic generation & audit probes | `10.77.10.10/24` | Connected to client network only |
+| **`fwlab-firewall`** | Inter-VLAN routing, stateful filtering & accounting | `10.77.10.254` / `10.77.20.254` | Connected to both networks (Central Bridge) |
+| **`fwlab-server`** | Hosting business & web applications | `10.77.20.10/24` | Connected to server network only |
 
 ---
 
-## 🔒 3. Matrice de Filtrage et Politique de Sécurité
+## 🔒 3. Filtering Matrix and Security Policy
 
-Le tableau ci-dessous synthétise la transition entre la configuration initiale permissive (*Baseline*) et la configuration de référence durcie (*Hardened*).
+The table below summarizes the transition between the permissive initial configuration (*Baseline*) and the hardened reference configuration (*Hardened*).
 
-| Flux Réseau / Cas d'Usage | Protocole / Port | Politique Baseline | Politique Durcie (Secure) | Justification Technique & État |
+| Network Flow / Use Case | Protocol / Port | Baseline Policy | Hardened Policy (Secure) | Technical Justification & State |
 | :--- | :--- | :--- | :--- | :--- |
-| **Politique Globale FORWARD** | Tout trafic | `ACCEPT` | **`DROP`** | Application stricte du principe du refus par défaut. |
-| **Connexions Invalides** | Tout paquet | `ACCEPT` | **`DROP`** | Stoppe immédiatement les paquets corrompus ou hors-contexte. |
-| **Trafic Établi / Relatif** | `ESTABLISHED, RELATED` | `ACCEPT` | **`ACCEPT`** | Permet les retours de flux légitimes sans rouvrir les ports. |
-| **Client → Serveur Web Métier** | TCP `8080` | `ACCEPT` | **`ACCEPT`** | Autorise l'accès au service applicatif autorisé. |
-| **Client → Serveur Web Secondaire** | TCP `9090` | `ACCEPT` | **`DROP` (Filtré)** | Bloque l'accès aux services non autorisés ou administratifs. |
-| **Diagnostics Réseau (Ping)** | ICMP (Echo Request) | `ACCEPT` | **`ACCEPT`** | Limité aux types explicites nécessaires au diagnostic. |
-| **Connexion Inverse (Serveur → Client)**| TCP (Syn non sollicité)| `ACCEPT` | **`DROP`** | Empêche un attaquant de rebondir depuis le serveur vers le client. |
+| **Global FORWARD Policy** | All traffic | `ACCEPT` | **`DROP`** | Strict enforcement of the default-deny principle. |
+| **Invalid Connections** | All packets | `ACCEPT` | **`DROP`** | Immediately drops corrupted or out-of-context packets. |
+| **Established / Related Traffic** | `ESTABLISHED, RELATED` | `ACCEPT` | **`ACCEPT`** | Allows legitimate return flows without reopening ports. |
+| **Client → Business Web Server** | TCP `8080` | `ACCEPT` | **`ACCEPT`** | Authorizes access to the permitted application service. |
+| **Client → Secondary Web Server** | TCP `9090` | `ACCEPT` | **`DROP` (Filtered)** | Blocks access to unauthorized or administrative services. |
+| **Network Diagnostics (Ping)** | ICMP (Echo Request) | `ACCEPT` | **`ACCEPT`** | Restricted to explicitly required diagnostic types. |
+| **Reverse Connection (Server → Client)**| TCP (Unsolicited SYN)| `ACCEPT` | **`DROP`** | Prevents an attacker from pivoting from the server to the client. |
 
-### Diagramme de Décision du Paquet (`FORWARD`)
+### Packet Decision Diagram (`FORWARD`)
 
 ```mermaid
 flowchart TD
-    Start([Paquet entre dans FORWARD]) --> StateCheck{État conntrack ?}
+    Start([Packet enters FORWARD]) --> StateCheck{Conntrack State?}
     
-    StateCheck -->|INVALID| Drop1[❌ DROP + Incrément Compteur]
-    StateCheck -->|ESTABLISHED / RELATED| Accept1[✅ ACCEPT Flux établi]
-    StateCheck -->|NEW / Autres| RuleCheck{Règle métier validée ?}
+    StateCheck -->|INVALID| Drop1[❌ DROP + Increment Counter]
+    StateCheck -->|ESTABLISHED / RELATED| Accept1[✅ ACCEPT Established Flow]
+    StateCheck -->|NEW / Other| RuleCheck{Business Rule Validated?}
     
-    RuleCheck -->|TCP 8080 ou ICMP autorisé| Accept2[✅ ACCEPT Connexion permise]
-    RuleCheck -->|TCP 9090 ou autre port| Drop2[❌ DROP / REJECT Paquet non autorisé]
+    RuleCheck -->|TCP 8080 or Allowed ICMP| Accept2[✅ ACCEPT Permitted Connection]
+    RuleCheck -->|TCP 9090 or Other Port| Drop2[❌ DROP / REJECT Unauthorized Packet]
 
     style Start fill:#e2e8f0,stroke:#475569,stroke-width:2px
     style StateCheck fill:#fef9c3,stroke:#ca8a04,stroke-width:2px
@@ -116,81 +116,81 @@ flowchart TD
 
 ---
 
-## 🚀 4. Démarrage Rapide et Automatisation
+## 🚀 4. Quick Start and Automation
 
-### Prérequis Système
-- Système Linux compatible (ex. Fedora, Bazzite, RHEL ou Ubuntu avec backend Netavark).
-- **Podman** (en mode rootless, vérifié par `podman info --format '{{.Host.Security.Rootless}}'`).
-- **GNU Make** et **Bash**.
+### System Prerequisites
+- Compatible Linux host (e.g., Fedora, Bazzite, RHEL, or Ubuntu with Netavark backend).
+- **Podman** (rootless mode, verified via `podman info --format '{{.Host.Security.Rootless}}'`).
+- **GNU Make** and **Bash**.
 
-### Commandes Disponibles via le Makefile
+### Available Makefile Targets
 
-Le projet est entièrement piloté par un `Makefile` unifié :
+The project is fully managed through a unified `Makefile`:
 
 ```bash
-make setup      # 1. Crée les réseaux Podman et déploie les conteneurs
-make baseline   # 2. Applique la politique de référence permissive
-make test       # 3. Exécute la suite de tests et journalise les preuves
-make harden     # 4. Applique la politique de pare-feu durcie
-make test       # 5. Ré-exécute les tests pour valider le blocage
-make report     # 6. Génère le rapport académique PDF complet (ReportLab)
-make all        # Exécute l'intégralité de la chaîne (setup -> harden -> test -> report)
-make cleanup    # Nettoie l'ensemble des conteneurs et réseaux du lab
+make setup      # 1. Creates Podman networks and deploys containers
+make baseline   # 2. Applies the permissive reference policy
+make test       # 3. Runs the test suite and logs evidence
+make harden     # 4. Applies the hardened firewall rules
+make test       # 5. Re-runs tests to validate blocking behavior
+make report     # 6. Generates the complete academic PDF report (ReportLab)
+make all        # Runs the entire pipeline (setup -> harden -> test -> report)
+make cleanup    # Cleans up all lab containers and networks
 ```
 
 ---
 
-## 📊 5. Validation et Scénarios de Test
+## 📊 5. Validation and Test Scenarios
 
-Les tests fonctionnels comparent systématiquement le comportement avant et après application du durcissement.
+Functional tests systematically compare behavior before and after applying hardening.
 
-| ID Scénario | Intitulé du Test | Attendu en Baseline | Attendu en Mode Durci | Statut Observé |
+| Scenario ID | Test Description | Baseline Expected | Hardened Expected | Observed Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **T01** | Accès HTTP Port `8080` | `HTTP 200 OK` | `HTTP 200 OK` | ✅ **PASS** |
-| **T02** | Accès HTTP Port `9090` | `HTTP 200 OK` | `Timeout / Filtré` | ✅ **PASS** |
-| **T03** | Test de connectivité Ping | `0% packet loss` | `0% packet loss` | ✅ **PASS** |
-| **T04** | Connexion initiée du Serveur vers Client | Établie | Bloquée | ✅ **PASS** |
-| **T05** | Audit Nmap des ports `8080` & `9090` | Les deux ouverts | `8080` ouvert, `9090` filtré | ✅ **PASS** |
+| **T01** | HTTP Access Port `8080` | `HTTP 200 OK` | `HTTP 200 OK` | ✅ **PASS** |
+| **T02** | HTTP Access Port `9090` | `HTTP 200 OK` | `Timeout / Filtered` | ✅ **PASS** |
+| **T03** | Ping Connectivity Test | `0% packet loss` | `0% packet loss` | ✅ **PASS** |
+| **T04** | Connection Initiated from Server to Client | Established | Blocked | ✅ **PASS** |
+| **T05** | Nmap Port Scan (`8080` & `9090`) | Both open | `8080` open, `9090` filtered | ✅ **PASS** |
 
 ---
 
-## 🏛️ 6. Référentiels de Sécurité & Conformité
+## 🏛️ 6. Security Standards & Compliance
 
-Le laboratoire s'aligne sur les standards internationaux de sécurité pour structurer sa démarche de défense en profondeur :
+The laboratory aligns with international security frameworks to structure its defense-in-depth approach:
 
-| Référentiel | Exigence / Recommandation | Implémentation dans le Lab |
+| Standard / Framework | Requirement / Recommendation | Implementation in Lab |
 | :--- | :--- | :--- |
-| **NIST SP 800-41 Rev. 1** | Politiques de filtrage stateful et refus par défaut | Utilisation de `conntrack` et règle finale `DROP` sur `FORWARD`. |
-| **NIST SP 800-190** | Sécurité des conteneurs & séparation des privilèges | Utilisation exclusive de Podman rootless, isolation des namespaces réseau. |
-| **CIS Controls v8.1 (Ctrl 4)** | Maintenance et configuration sécurisée des actifs | Documentation rigoureuse des règles de pare-feu et traçabilité. |
-| **CIS Controls v8.1 (Ctrl 12)** | Défense et segmentation de l'architecture réseau | Cloisonnement strict en deux VLANs virtuels interconnectés par routeur filtrant. |
+| **NIST SP 800-41 Rev. 1** | Stateful filtering policies and default-deny | Use of `conntrack` and final `DROP` rule on `FORWARD`. |
+| **NIST SP 800-190** | Container security & privilege separation | Exclusive use of Podman rootless, network namespace isolation. |
+| **CIS Controls v8.1 (Ctrl 4)** | Secure configuration and asset management | Rigorous documentation of firewall rules and full traceability. |
+| **CIS Controls v8.1 (Ctrl 12)** | Network architecture and segmentation | Strict partitioning into two virtual VLANs interconnected via a filtering router. |
 
 ---
 
-## 📁 7. Structure du Dépôt
+## 📁 7. Repository Structure
 
 ```text
 iptables-security-lab/
-├── README.md               # Documentation technique détaillée
-├── Makefile                # Automatisation globale du laboratoire
+├── README.md               # Detailed technical documentation
+├── Makefile                # Global laboratory automation
 ├── containers/
-│   ├── client.Containerfile # Image du client de test (curl, nmap, iputils)
-│   ├── firewall.Containerfile# Image du pare-feu (iptables, conntrack, iproute2)
-│   ├── server.Containerfile # Image du serveur applicatif
-│   └── server.py           # Script HTTP multi-port (8080 & 9090)
+│   ├── client.Containerfile # Test client image (curl, nmap, iputils)
+│   ├── firewall.Containerfile# Firewall image (iptables, conntrack, iproute2)
+│   ├── server.Containerfile # Application server image
+│   └── server.py           # Multi-port HTTP script (8080 & 9090)
 ├── firewall/
-│   ├── baseline.rules      # Règles permissives de référence
-│   └── secure.rules        # Règles de durcissement (Refus par défaut)
+│   ├── baseline.rules      # Permissive reference rules
+│   └── secure.rules        # Hardened rules (Default-deny)
 ├── scripts/
-│   ├── setup.sh            # Déploiement des réseaux et conteneurs Podman
-│   ├── test.sh             # Exécution des sondes et collecte des preuves
-│   └── cleanup.sh          # Nettoyage des ressources du laboratoire
-├── evidence/               # Journaux de preuves horodatés (générés)
-│   ├── before.txt          # Résultats en mode baseline
-│   ├── after.txt           # Résultats en mode durci
-│   └── firewall-rules.txt  # État des tables iptables et compteurs
+│   ├── setup.sh            # Podman network and container deployment
+│   ├── test.sh             # Probe execution and evidence collection
+│   └── cleanup.sh          # Laboratory resource cleanup
+├── evidence/               # Timestamped evidence logs (generated)
+│   ├── before.txt          # Results in baseline mode
+│   ├── after.txt           # Results in hardened mode
+│   └── firewall-rules.txt  # iptables rules state and counters
 └── docs/
-    └── rapport.pdf         # Rapport académique complet généré sous ReportLab
+    └── rapport.pdf         # Complete academic report generated via ReportLab
 ```
 
 ---
