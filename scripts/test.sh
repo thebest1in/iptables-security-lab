@@ -5,7 +5,7 @@ mkdir -p evidence
 
 echo "=== [0/4] Waiting for HTTP server services readiness ==="
 RETRIES=15
-until podman exec client curl -s -I http://192.168.20.10:8080 >/dev/null 2>&1; do
+until podman exec client curl -s --max-time 2 -I http://192.168.20.10:8080 >/dev/null 2>&1; do
     RETRIES=$((RETRIES - 1))
     if [ $RETRIES -le 0 ]; then
         echo "ERROR: Server HTTP services did not start in time."
@@ -41,7 +41,7 @@ podman exec firewall bash -c "if command -v ip6tables &> /dev/null; then ip6tabl
     echo ""
 
     echo "[TEST 2] HTTP access to Port 8080 (Assert HTTP 200):"
-    HTTP_OUT=$(podman exec client curl -s -I http://192.168.20.10:8080)
+    HTTP_OUT=$(podman exec client curl -s --max-time 3 -I http://192.168.20.10:8080)
     echo "$HTTP_OUT"
     if echo "$HTTP_OUT" | grep -q "200 OK"; then
         echo "STATUS: PASS (HTTP 200 OK verified)"
@@ -52,7 +52,7 @@ podman exec firewall bash -c "if command -v ip6tables &> /dev/null; then ip6tabl
     echo ""
 
     echo "[TEST 3] HTTP access to Port 9090 (Assert HTTP 200 under baseline):"
-    HTTP_9090=$(podman exec client curl -s -I http://192.168.20.10:9090)
+    HTTP_9090=$(podman exec client curl -s --max-time 3 -I http://192.168.20.10:9090)
     echo "$HTTP_9090"
     if echo "$HTTP_9090" | grep -q "200 OK"; then
         echo "STATUS: PASS (HTTP 200 OK verified)"
@@ -118,7 +118,7 @@ echo "=================================================="
     echo ""
 
     echo "[TEST 2] HTTP access to Port 8080 (Assert HTTP 200):"
-    HTTP_SECURE=$(podman exec client curl -s -I http://192.168.20.10:8080)
+    HTTP_SECURE=$(podman exec client curl -s --max-time 3 -I http://192.168.20.10:8080)
     echo "$HTTP_SECURE"
     if echo "$HTTP_SECURE" | grep -q "200 OK"; then
         echo "STATUS: PASS (Allowed - HTTP 200 OK)"
@@ -175,12 +175,12 @@ echo "" >> evidence/firewall-rules.txt
 echo "=== POST-TEST IPTABLES COUNTERS ===" >> evidence/firewall-rules.txt
 podman exec firewall iptables -L -v -n >> evidence/firewall-rules.txt
 
-# Verify that DROP counter for port 9090 increased (selecting specifically the DROP target line)
-DROP_PACKETS=$(podman exec firewall iptables -L FORWARD -v -n | grep 'dpt:9090.*DROP' | awk '{print $1}')
+# Verify that DROP counter for port 9090 increased (extracting packet count from the line immediately following or containing DROP target for port 9090)
+DROP_PACKETS=$(podman exec firewall iptables -L FORWARD -v -n | grep -A 1 'dpt:9090.*LOG' | tail -n 1 | awk '{print $1}')
 DROP_PACKETS=${DROP_PACKETS:-0}
 echo "Verified DROP packet counter for port 9090: $DROP_PACKETS"
 if [ "$DROP_PACKETS" -le 0 ]; then
-    echo "WARNING: DROP counter for port 9090 is 0."
+    echo "ERROR: DROP counter for port 9090 is 0."
     exit 1
 fi
 
