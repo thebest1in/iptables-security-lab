@@ -1,11 +1,17 @@
 #!/bin/bash
 # Hardened Firewall Rules according to NIST SP 800-41 Rev.1, NIST SP 800-190, CIS v8.1
+set -euo pipefail
 
-# Detect interfaces inside firewall container and strip @if suffix if present
-ETH_CLIENT=$(ip -o link show | awk -F': ' '$2 != "lo" {print $2}' | head -n 1 | cut -d'@' -f1)
-ETH_SERVER=$(ip -o link show | awk -F': ' '$2 != "lo" {print $2}' | tail -n 1 | cut -d'@' -f1)
+# Detect interfaces and validate assigned IP addresses
+ETH_CLIENT=$(ip -o -4 addr show | grep '192.168.10.' | awk '{print $2}' | cut -d'@' -f1 | head -n 1)
+ETH_SERVER=$(ip -o -4 addr show | grep '192.168.20.' | awk '{print $2}' | cut -d'@' -f1 | head -n 1)
 
-echo "[Firewall] Applying secure rules on Client Interface: $ETH_CLIENT, Server Interface: $ETH_SERVER"
+if [ -z "$ETH_CLIENT" ] || [ -z "$ETH_SERVER" ]; then
+    echo "ERROR: Could not reliably determine client and server interfaces by IP subnets."
+    exit 1
+fi
+
+echo "[Firewall] Validated Client Interface: $ETH_CLIENT (192.168.10.0/24), Server Interface: $ETH_SERVER (192.168.20.0/24)"
 
 # --- IPv4 Hardening ---
 iptables -F
@@ -36,12 +42,12 @@ iptables -A INPUT -p icmp --icmp-type echo-request -j ACCEPT
 # 5. Allow client access to Server HTTP port 8080
 iptables -A FORWARD -i "$ETH_CLIENT" -o "$ETH_SERVER" -p tcp --dport 8080 -m conntrack --ctstate NEW,ESTABLISHED,RELATED -j ACCEPT
 
-# 6. Block client access to Server HTTP port 9090 (Explicit DROP/REJECT with log)
-iptables -A FORWARD -i "$ETH_CLIENT" -o "$ETH_SERVER" -p tcp --dport 9090 -j LOG --log-prefix "IPTABLES-BLOCKED-9090: " --log-level 4
+# 6. Block client access to Server HTTP port 9090 with rate-limited logging
+iptables -A FORWARD -i "$ETH_CLIENT" -o "$ETH_SERVER" -p tcp --dport 9090 -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "IPTABLES-BLOCKED-9090: " --log-level 4
 iptables -A FORWARD -i "$ETH_CLIENT" -o "$ETH_SERVER" -p tcp --dport 9090 -j DROP
 
-# 7. Block new connections initiated from Server towards Client (CIS Control 12 / NIST 800-41)
-iptables -A FORWARD -i "$ETH_SERVER" -o "$ETH_CLIENT" -m conntrack --ctstate NEW -j LOG --log-prefix "IPTABLES-REV-BLOCKED: " --log-level 4
+# 7. Block new connections initiated from Server towards Client with rate-limited logging
+iptables -A FORWARD -i "$ETH_SERVER" -o "$ETH_CLIENT" -m conntrack --ctstate NEW -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "IPTABLES-REV-BLOCKED: " --log-level 4
 iptables -A FORWARD -i "$ETH_SERVER" -o "$ETH_CLIENT" -m conntrack --ctstate NEW -j DROP
 
 # --- IPv6 Hardening (Prevent IPv6 bypass) ---

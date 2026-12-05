@@ -11,14 +11,16 @@ Chain FORWARD (policy DROP 0 packets, 0 bytes)
     0     0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate INVALID
     0     0 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
     0     0 ACCEPT     tcp  --  eth0   eth1    0.0.0.0/0            0.0.0.0/0            tcp dpt:8080 ctstate NEW,RELATED,ESTABLISHED
-    0     0 LOG        tcp  --  eth0   eth1    0.0.0.0/0            0.0.0.0/0            tcp dpt:9090 LOG flags 0 level 4 prefix "IPTABLES-BLOCKED-9090: "
+    0     0 LOG        tcp  --  eth0   eth1    0.0.0.0/0            0.0.0.0/0            tcp dpt:9090 limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "IPTABLES-BLOCKED-9090: "
     0     0 DROP       tcp  --  eth0   eth1    0.0.0.0/0            0.0.0.0/0            tcp dpt:9090
-    0     0 LOG        all  --  eth1   eth0    0.0.0.0/0            0.0.0.0/0            ctstate NEW LOG flags 0 level 4 prefix "IPTABLES-REV-BLOCKED: "
+    0     0 LOG        all  --  eth1   eth0    0.0.0.0/0            0.0.0.0/0            ctstate NEW limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "IPTABLES-REV-BLOCKED: "
     0     0 DROP       all  --  eth1   eth0    0.0.0.0/0            0.0.0.0/0            ctstate NEW
 
 Chain OUTPUT (policy ACCEPT 0 packets, 0 bytes)
  pkts bytes target     prot opt in     out     source               destination         
     0     0 ACCEPT     all  --  *      lo      0.0.0.0/0            0.0.0.0/0           
+
+=== POST-TEST IPTABLES COUNTERS ===
 Chain INPUT (policy DROP 0 packets, 0 bytes)
  pkts bytes target     prot opt in     out     source               destination         
     0     0 ACCEPT     all  --  lo     *       0.0.0.0/0            0.0.0.0/0           
@@ -32,9 +34,9 @@ Chain FORWARD (policy DROP 3 packets, 124 bytes)
     0     0 DROP       all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate INVALID
     2   112 ACCEPT     icmp --  *      *       0.0.0.0/0            0.0.0.0/0            icmptype 8
     2   104 ACCEPT     tcp  --  eth0   eth1    0.0.0.0/0            0.0.0.0/0            tcp dpt:8080 ctstate NEW,RELATED,ESTABLISHED
-    4   208 LOG        tcp  --  eth0   eth1    0.0.0.0/0            0.0.0.0/0            tcp dpt:9090 LOG flags 0 level 4 prefix "IPTABLES-BLOCKED-9090: "
+    4   208 LOG        tcp  --  eth0   eth1    0.0.0.0/0            0.0.0.0/0            tcp dpt:9090 limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "IPTABLES-BLOCKED-9090: "
     4   208 DROP       tcp  --  eth0   eth1    0.0.0.0/0            0.0.0.0/0            tcp dpt:9090
-    2   120 LOG        all  --  eth1   eth0    0.0.0.0/0            0.0.0.0/0            ctstate NEW LOG flags 0 level 4 prefix "IPTABLES-REV-BLOCKED: "
+    2   120 LOG        all  --  eth1   eth0    0.0.0.0/0            0.0.0.0/0            ctstate NEW limit: avg 5/min burst 10 LOG flags 0 level 4 prefix "IPTABLES-REV-BLOCKED: "
     2   120 DROP       all  --  eth1   eth0    0.0.0.0/0            0.0.0.0/0            ctstate NEW
 
 Chain OUTPUT (policy ACCEPT 0 packets, 0 bytes)
