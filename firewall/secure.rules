@@ -1,20 +1,18 @@
 #!/bin/bash
 # Hardened Firewall Rules according to NIST SP 800-41 Rev.1, NIST SP 800-190, CIS v8.1
 
-# Detect interfaces inside firewall container
-# Assuming eth0 = client network, eth1 = server network (or vice versa, we inspect)
-ETH_CLIENT=$(ip -o link show | awk -F': ' '$2 != "lo" {print $2}' | head -n 1)
-ETH_SERVER=$(ip -o link show | awk -F': ' '$2 != "lo" {print $2}' | tail -n 1)
+# Detect interfaces inside firewall container and strip @if suffix if present
+ETH_CLIENT=$(ip -o link show | awk -F': ' '$2 != "lo" {print $2}' | head -n 1 | cut -d'@' -f1)
+ETH_SERVER=$(ip -o link show | awk -F': ' '$2 != "lo" {print $2}' | tail -n 1 | cut -d'@' -f1)
 
 echo "[Firewall] Applying secure rules on Client Interface: $ETH_CLIENT, Server Interface: $ETH_SERVER"
 
-# Flush existing rules and reset counters
+# --- IPv4 Hardening ---
 iptables -F
 iptables -X
 iptables -t nat -F
 iptables -t nat -X
 
-# Default Policies (NIST 800-41 Default Deny)
 iptables -P INPUT DROP
 iptables -P FORWARD DROP
 iptables -P OUTPUT ACCEPT
@@ -46,6 +44,15 @@ iptables -A FORWARD -i "$ETH_CLIENT" -o "$ETH_SERVER" -p tcp --dport 9090 -j DRO
 iptables -A FORWARD -i "$ETH_SERVER" -o "$ETH_CLIENT" -m conntrack --ctstate NEW -j LOG --log-prefix "IPTABLES-REV-BLOCKED: " --log-level 4
 iptables -A FORWARD -i "$ETH_SERVER" -o "$ETH_CLIENT" -m conntrack --ctstate NEW -j DROP
 
-# 8. Allow SSH/Management or local admin if needed (optional, kept locked down)
+# --- IPv6 Hardening (Prevent IPv6 bypass) ---
+if command -v ip6tables &> /dev/null; then
+    ip6tables -F
+    ip6tables -X
+    ip6tables -P INPUT DROP
+    ip6tables -P FORWARD DROP
+    ip6tables -P OUTPUT DROP
+    echo "[Firewall] IPv6 traffic explicitly disabled/dropped via ip6tables."
+fi
+
 echo "[Firewall] Secure rules applied successfully."
 iptables -L -v -n

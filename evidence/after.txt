@@ -1,25 +1,42 @@
 === LAB TESTS AFTER FIREWALL HARDENING (SECURE) ===
-Date: Sat Dec  5 09:21:23 AM +00 2026
+Date: Sat Dec  5 09:41:36 AM +00 2026
 
-1. Testing Ping from Client to Server (Should succeed):
+[TEST 1] ICMP Ping (Client -> Server):
 PING 192.168.20.10 (192.168.20.10) 56(84) bytes of data.
-64 bytes from 192.168.20.10: icmp_seq=1 ttl=63 time=0.054 ms
-64 bytes from 192.168.20.10: icmp_seq=2 ttl=63 time=0.066 ms
-64 bytes from 192.168.20.10: icmp_seq=3 ttl=63 time=0.056 ms
+64 bytes from 192.168.20.10: icmp_seq=1 ttl=63 time=0.066 ms
+64 bytes from 192.168.20.10: icmp_seq=2 ttl=63 time=0.052 ms
+64 bytes from 192.168.20.10: icmp_seq=3 ttl=63 time=0.053 ms
 
 --- 192.168.20.10 ping statistics ---
-3 packets transmitted, 3 received, 0% packet loss, time 2080ms
-rtt min/avg/max/mdev = 0.054/0.058/0.066/0.005 ms
+3 packets transmitted, 3 received, 0% packet loss, time 2083ms
+rtt min/avg/max/mdev = 0.052/0.057/0.066/0.006 ms
+STATUS: PASS (Allowed)
 
-2. Testing HTTP access to Port 8080 (Should succeed):
-HTTP 8080 failed
+[TEST 2] HTTP access to Port 8080:
+HTTP/1.0 200 OK
+Server: SimpleHTTP/0.6 Python/3.12.16
+Date: Sat, 05 Dec 2026 09:41:38 GMT
+Content-type: text/html; charset=utf-8
+Content-Length: 230
 
-3. Testing HTTP access to Port 9090 (Should be BLOCKED):
-HTTP 9090 correctly blocked/timeout
+STATUS: PASS (Allowed)
 
-4. Testing Nmap port scan from Client to Server:
-Nmap completed
+[TEST 3] HTTP access to Port 9090 (Should be BLOCKED):
+STATUS: PASS (Correctly blocked / timeout)
 
-5. Testing Reverse Connection (Server initiating connection to Client - Should be BLOCKED):
-Reverse connection correctly blocked
+[TEST 4] Nmap Port Scan (Ports 8080, 9090):
+Starting Nmap 7.95 ( https://nmap.org ) at 2026-12-05 09:41 UTC
+Nmap scan report for 192.168.20.10
+Host is up (0.000070s latency).
+
+PORT     STATE    SERVICE
+8080/tcp open     http-proxy
+9090/tcp filtered zeus-admin
+
+Nmap done: 1 IP address (1 host up) scanned in 1.28 seconds
+STATUS: PASS (Port 8080 open, 9090 filtered/closed)
+
+[TEST 5] Reverse Connection (Server -> Client TCP 5000 - Should be BLOCKED):
+ab072e3b7448ab824609b4bdd41c1aa3df36d41f3f770eb364ef5fd6ff4ceb29
+STATUS: PASS (Correctly blocked by firewall)
 

@@ -1,6 +1,6 @@
 .PHONY: all setup baseline harden test logs cleanup report
 
-all: setup harden test report
+all: setup baseline test report
 
 setup:
 	@chmod +x scripts/*.sh
